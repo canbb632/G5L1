@@ -1,0 +1,212 @@
+加入成語選項隨機打亂功能的網頁版配對程式
+以下是修改後的程式碼，左邊成語選項會在頁面載入時隨機排序，避免和右邊句子順序相同。
+html
+
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<title>成語配對測驗</title>
+<style>
+  body {
+    font-family: "微軟正黑體", sans-serif;
+    margin: 20px;
+    background: #f9f9f9;
+  }
+  h2 {
+    color: #333;
+  }
+  .container {
+    display: flex;
+    justify-content: space-between;
+    max-width: 900px;
+    margin: auto;
+  }
+  .word-bank, .sentence-bank {
+    width: 45%;
+    padding: 10px;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 0 6px rgba(0,0,0,0.1);
+  }
+  .word {
+    padding: 8px 12px;
+    margin: 6px 0;
+    background: #4a90e2;
+    color: white;
+    border-radius: 4px;
+    cursor: grab;
+    user-select: none;
+  }
+  .dropzone {
+    min-height: 30px;
+    border: 2px dashed #ccc;
+    border-radius: 4px;
+    margin-top: 6px;
+    padding: 4px 8px;
+    background: #fafafa;
+  }
+  .sentence {
+    margin-bottom: 20px;
+  }
+  button {
+    display: block;
+    margin: 30px auto 0;
+    padding: 12px 24px;
+    font-size: 16px;
+    background: #4a90e2;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button:hover {
+    background: #357ABD;
+  }
+  .correct {
+    background-color: #c8e6c9 !important;
+    border-color: #388e3c !important;
+  }
+  .incorrect {
+    background-color: #ffcdd2 !important;
+    border-color: #d32f2f !important;
+  }
+</style>
+</head>
+<body>
+  <h2>成語配對測驗</h2>
+  <p>請將左邊的成語拖拉到右邊句子中空格處，完成配對。完成後點「檢查答案」。</p>
+
+  <div class="container">
+    <div class="word-bank" aria-label="成語選項" id="wordBank">
+      <!-- 成語選項由JS動態產生 -->
+    </div>
+
+    <div class="sentence-bank" aria-label="配對句子區">
+      <div class="sentence">
+        1. 媽媽對我____，叫我不要再拖延寫功課了。 [說話很嚴厲]  
+        <div class="dropzone" data-answer="疾言厲色" aria-label="拖放區1"></div>
+      </div>
+      <div class="sentence">
+        2. 老師希望大家能____，一起想出最好的計畫。 [大家一起出主意]  
+        <div class="dropzone" data-answer="集思廣益" aria-label="拖放區2"></div>
+      </div>
+      <div class="sentence">
+        3. 他因為沒房子住，只能____，暫時借住親戚家。 [靠別人生活]  
+        <div class="dropzone" data-answer="寄人籬下" aria-label="拖放區3"></div>
+      </div>
+      <div class="sentence">
+        4. 為了救朋友，他願意____，不怕危險。 [不怕艱難險阻]  
+        <div class="dropzone" data-answer="赴湯蹈火" aria-label="拖放區4"></div>
+      </div>
+      <div class="sentence">
+        5. 他表面笑臉迎人，其實____，很難相信。 [表面和氣，心懷壞意]  
+        <div class="dropzone" data-answer="笑裡藏刀" aria-label="拖放區5"></div>
+      </div>
+      <div class="sentence">
+        6. 媽媽____，叫我出門要注意安全。 [反覆叮嚀]  
+        <div class="dropzone" data-answer="千叮萬囑" aria-label="拖放區6"></div>
+      </div>
+    </div>
+  </div>
+
+  <button id="checkBtn">檢查答案</button>
+
+<script>
+  // 原成語陣列（與句子順序相同）
+  const idioms = [
+    { id: "word1", text: "疾言厲色" },
+    { id: "word2", text: "集思廣益" },
+    { id: "word3", text: "寄人籬下" },
+    { id: "word4", text: "赴湯蹈火" },
+    { id: "word5", text: "笑裡藏刀" },
+    { id: "word6", text: "千叮萬囑" }
+  ];
+
+  // 洗牌函式 (Fisher-Yates shuffle)
+  function shuffle(array) {
+    let currentIndex = array.length, randomIndex;
+    while (currentIndex !== 0) {
+      randomIndex = Math.floor(Math.random() * currentIndex);
+      currentIndex--;
+      [array[currentIndex], array[randomIndex]] = 
+        [array[randomIndex], array[currentIndex]];
+    }
+    return array;
+  }
+
+  // 將洗牌後的成語產生到左邊成語欄
+  function createWordBank() {
+    const wordBank = document.getElementById('wordBank');
+    let shuffledIdioms;
+    do {
+      shuffledIdioms = shuffle([...idioms]); // 複製後洗牌
+    } while (shuffledIdioms.every((item, index) => item.text === idioms[index].text));
+    // 確保至少有一個順序不同
+
+    shuffledIdioms.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'word';
+      div.draggable = true;
+      div.id = item.id;
+      div.textContent = item.text;
+      wordBank.appendChild(div);
+    });
+  }
+
+  createWordBank();
+
+  // 讓成語可拖拉
+  document.querySelectorAll('.word').forEach(word => {
+    word.addEventListener('dragstart', e => {
+      e.dataTransfer.setData('text/plain', e.target.id);
+    });
+  });
+
+  // 讓放置區能放
+  const dropzones = document.querySelectorAll('.dropzone');
+  dropzones.forEach(zone => {
+    zone.addEventListener('dragover', e => {
+      e.preventDefault();
+      zone.style.borderColor = '#4a90e2';
+    });
+    zone.addEventListener('dragleave', e => {
+      zone.style.borderColor = '#ccc';
+    });
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.style.borderColor = '#ccc';
+      const draggedId = e.dataTransfer.getData('text/plain');
+      const draggedElem = document.getElementById(draggedId);
+
+      // 如果放區已有成語，先放回左邊欄位
+      if (zone.firstChild) {
+        document.getElementById('wordBank').appendChild(zone.firstChild);
+      }
+
+      zone.appendChild(draggedElem);
+    });
+  });
+
+  // 檢查答案
+  document.getElementById('checkBtn').addEventListener('click', () => {
+    let correctCount = 0;
+    dropzones.forEach(zone => {
+      const answer = zone.getAttribute('data-answer');
+      const placedWord = zone.firstChild ? zone.firstChild.textContent.trim() : '';
+      zone.classList.remove('correct', 'incorrect');
+      if (placedWord === answer) {
+        correctCount++;
+        zone.classList.add('correct');
+      } else {
+        zone.classList.add('incorrect');
+      }
+    });
+    alert(`你答對了 ${correctCount} / 6 題！`);
+  });
+</script>
+
+</body>
+</html>
+說明：
